@@ -1,0 +1,10 @@
+# Billing Module Bug Log
+
+| # | Function | What goes wrong | Cause in the code | Fix | How I found it |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `round_up_kg` | `round_up_kg(2.3)` returned `2` instead of `3` | Used `int(weight_kg)`, which truncates downward instead of rounding up | Changed `int(weight_kg)` to `math.ceil(weight_kg)` | Starter test `test_round_up_kg_rounds_up` expected `3` and failed with `assert 2 == 3` |
+| 2 | `chargeable_weight` | `chargeable_weight(2, 40, 30, 20)` returned `2` instead of `5` | Used `min(actual_kg, volumetric)`, picking the lower weight instead of the higher one | Changed `min(actual_kg, volumetric)` to `max(actual_kg, volumetric)` | `test_chargeable_weight_picks_higher` expected `5` (for 4.8 kg volumetric) and failed with `assert 2 == 5` |
+| 3 | `parse_amount` | `parse_amount("Rs 1,250")` crashed with `ValueError` | Removed `"Rs"` and spaces, but left the comma in `"1,250"` before calling `int()` | Added `.replace(",", "")` before `.strip()` | `test_parse_amount_handles_commas_and_spaces` raised `ValueError: invalid literal for int() with base 10: '1,250'` |
+| 4 | `discount_percent` | `discount_percent(5000)` returned `0` and `discount_percent(20000)` returned `5` | Checked `monthly_amount > minimum`, excluding the slab boundary amounts themselves | Changed `>` to `>=` in the slab loop | `test_discount_percent_inclusive_slabs` expected `5` at `5000` and failed with `assert 0 == 5` |
+| 5 | `add_line` | Calling `add_line` twice without `lines` appended both items into the same list | Used a mutable default argument `lines=[]`, which is shared across calls | Changed default to `lines=None` and initialized `lines = []` inside the function | `test_add_line_starts_fresh_list_by_default` failed because `first` also contained the second call's item |
+| 6 | `invoice_total` | `invoice_total([{"amount": 3000}, {"amount": 2500}])` returned subtotal `2500` instead of `5500` | Loop started at `range(1, len(lines))`, skipping `lines[0]` | Changed `range(1, len(lines))` to `range(len(lines))` | `test_invoice_total_includes_first_line` expected subtotal `5500` and failed with `subtotal: 2500` |
